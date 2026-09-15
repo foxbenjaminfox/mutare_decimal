@@ -1,9 +1,9 @@
 defmodule Mutare.Decimal.Arithmetic do
   @moduledoc """
-  :decimal_arithmetic — swaps Decimal arithmetic calls for same-arity siblings and
+  :decimal_arithmetic — swaps Decimal arithmetic calls for other operations of the same arity and
   reverses operands for non-commutative arithmetic calls.
 
-  The family changes only the function name and keeps the original arguments:
+  Function-name swaps keep the original arguments:
 
       Decimal.add(a, b)     # -> Decimal.sub(a, b) / Decimal.mult(a, b)
       Decimal.sub(a, b)     # -> Decimal.add(a, b)
@@ -17,7 +17,7 @@ defmodule Mutare.Decimal.Arithmetic do
 
       Decimal.sub(a, b) # -> Decimal.sub(b, a)
 
-  It is pipe-aware and resolves qualified, aliased, and imported Decimal calls through Mutare's
+  It supports piped calls and resolves qualified, aliased, and imported Decimal calls through Mutare's
   call resolver. Operand reversal is skipped for piped calls because the first operand is not
   present in the call node.
   """

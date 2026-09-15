@@ -2,8 +2,8 @@ defmodule Mutare.Decimal.Transform do
   @moduledoc """
   :decimal_transform — removes Decimal value-transforming calls.
 
-  The family replaces a value-transforming Decimal call with its input, testing whether the
-  transformation itself is observed:
+  The family replaces a value-transforming Decimal call with its input, testing whether
+  removing the transformation causes a test failure:
 
       Decimal.normalize(num)        # -> num
       Decimal.apply_context(num)    # -> num

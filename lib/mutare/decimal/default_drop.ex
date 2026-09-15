@@ -13,13 +13,13 @@ defmodule Mutare.Decimal.DefaultDrop do
   It skips literal arguments that are equivalent to the implicit behavior: zero places,
   half-up rounding, and literal zero thresholds.
 
-  Ownership split with the numeric literal families: a literal-number places or threshold is
-  left alone entirely, not just when it equals the default. Core's integer/float literal
-  families already perturb such a literal, and their zero mutant is this drop's semantic twin
-  (round/2's default places is 0, and a zero threshold makes compare/3 behave as compare/2) —
-  dropping the argument as well would mint the same mutant twice. The drop fires when the
-  refinement is a dynamic expression those families cannot reach. The round/3 mode drop's twin
-  on Mutare.Decimal.ModeSwap's side is handled there (it never swaps to :half_up).
+  To avoid duplicates with the numeric literal families, numeric literal places and thresholds
+  are skipped, even when they differ from the default. Mutare's integer/float literal families
+  already mutate these to zero, which is equivalent to dropping the argument: round/2 defaults
+  to zero places, and a zero threshold makes compare/3 behave as compare/2. Dropping a dynamic
+  refinement expression still produces a mutation, since the numeric literal families do not
+  replace whole dynamic expressions. To avoid duplicating the round/3 mode drop,
+  Mutare.Decimal.ModeSwap excludes :half_up as a swap target.
   """
 
   @behaviour Mutare.Mutator

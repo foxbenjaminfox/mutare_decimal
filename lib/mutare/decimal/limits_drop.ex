@@ -13,9 +13,9 @@ defmodule Mutare.Decimal.LimitsDrop do
 
   Literal arguments equivalent to Decimal's defaults are skipped.
 
-  The to_string/2 drop yields the default-format (:scientific) program, so it owns that
-  mutant: Mutare.Decimal.ModeSwap never swaps a to_string/2 format to :scientific (see the
-  ownership split in its moduledoc).
+  Dropping to_string/2's format argument is equivalent to setting it to :scientific.
+  To avoid duplicating this mutation, Mutare.Decimal.ModeSwap excludes :scientific as a
+  swap target for to_string/2 (see its module docs).
   """
 
   @behaviour Mutare.Mutator

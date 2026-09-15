@@ -12,13 +12,12 @@ defmodule Mutare.Decimal.ModeSwap do
 
   Piped calls are supported when the mode argument is visible in the pipe stage.
 
-  Ownership split with the drop families: where dropping the mode argument already yields the
-  default-mode program — Mutare.Decimal.DefaultDrop drops round/3's mode (equivalent to
-  :half_up) and Mutare.Decimal.LimitsDrop drops to_string/2's format (equivalent to
-  :scientific) — this family does not also swap to that default, so the two never mint the
-  same mutant. to_string/3's format has no drop twin (LimitsDrop drops its trailing options
-  instead), so :scientific stays a swap target there. Because :half_up can then never be a
-  swap target, it is not part of this family's variant vocabulary.
+  To avoid duplicates with the drop families, swaps to a default mode are excluded where
+  dropping the argument produces an equivalent mutation. Mutare.Decimal.DefaultDrop drops
+  round/3's mode (equivalent to :half_up), and Mutare.Decimal.LimitsDrop drops to_string/2's
+  format (equivalent to :scientific). For to_string/3, LimitsDrop removes the trailing options,
+  not the format, so :scientific remains a swap target. Because :half_up is never a swap
+  target, it is not included in this family's variant labels.
   """
 
   @behaviour Mutare.Mutator
