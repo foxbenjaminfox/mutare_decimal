@@ -1,5 +1,10 @@
 # mutare_decimal
 
+[![Hex.pm](https://img.shields.io/hexpm/v/mutare_decimal.svg)](https://hex.pm/packages/mutare_decimal)
+[![Hexdocs](https://img.shields.io/badge/hexdocs-docs-blue.svg)](https://hexdocs.pm/mutare_decimal)
+[![CI](https://github.com/foxbenjaminfox/mutare_decimal/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/foxbenjaminfox/mutare_decimal/actions/workflows/ci.yml)
+[![License](https://img.shields.io/hexpm/l/mutare_decimal.svg)](https://github.com/foxbenjaminfox/mutare_decimal/blob/master/LICENSE)
+
 Mutation-testing mutators for [Decimal](https://hexdocs.pm/decimal), built as a
 plugin for [Mutare](https://hexdocs.pm/mutare).
 
