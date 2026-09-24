@@ -7,7 +7,7 @@ defmodule Mutare.Decimal.ZeroBoundary do
       Decimal.positive?(num) # -> Decimal.gte?(num, 0)
       Decimal.negative?(num) # -> Decimal.lte?(num, 0)
 
-  Piped calls keep the zero operand visible in the pipe stage:
+  A pipe stage gains the zero operand in the stage:
 
       num |> Decimal.positive?() # -> num |> Decimal.gte?(0)
   """
@@ -17,7 +17,6 @@ defmodule Mutare.Decimal.ZeroBoundary do
   alias Mutare.AST
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -39,11 +38,11 @@ defmodule Mutare.Decimal.ZeroBoundary do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     with {@decimal, fun, args, rebuild} <- Calls.resolved_call(node),
-         rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild),
-         arity = Mutator.effective_arity(args, pipe_mode),
+         rebuild = CallRebuild.decimal(node, fun, args, rebuild),
+         arity = length(args),
          {:ok, replacement} <- Map.fetch(@swaps, {fun, arity}) do
       [Mutation.tagged(rebuild.(replacement, args ++ [AST.literal(0)]), replacement)]
     else

@@ -12,15 +12,12 @@ defmodule Mutare.Decimal.Transform do
       Decimal.sqrt(num)             # -> num
       Decimal.round(num, places)    # -> num
 
-  In a pipe stage, the call becomes Elixir.Function.identity/1 so the surrounding pipe remains
-  compile-safe.
+  A pipe stage collapses to what is piped into it: `num |> Decimal.normalize()` -> `num`.
   """
 
   @behaviour Mutare.Mutator
 
-  alias Mutare.AST
   alias Mutare.Calls
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -48,19 +45,13 @@ defmodule Mutare.Decimal.Transform do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
-    with {@decimal, fun, args, _rebuild} <- Calls.resolved_call(node),
-         arity = Mutator.effective_arity(args, pipe_mode),
-         true <- MapSet.member?(@removable, {fun, arity}),
-         [replacement] <- removed_call(pipe_mode, args) do
-      [Mutation.tagged(replacement, fun)]
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
+    with {@decimal, fun, [first | _rest] = args, _rebuild} <- Calls.resolved_call(node),
+         true <- MapSet.member?(@removable, {fun, length(args)}) do
+      [Mutation.tagged(first, fun)]
     else
       _unmatched -> :skip
     end
   end
-
-  defp removed_call(:piped, _args), do: [AST.absolute_call([:Function], :identity, [])]
-  defp removed_call(:unpiped, []), do: :skip
-  defp removed_call(:unpiped, [first | _rest]), do: [first]
 end

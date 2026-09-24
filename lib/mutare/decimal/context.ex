@@ -8,8 +8,7 @@ defmodule Mutare.Decimal.Context do
       Decimal.Context.set(context)       # -> :ok
       Decimal.Context.update(fun)        # -> :ok
 
-  Piped context calls are skipped because replacing a pipe stage with a literal or a direct
-  zero-arity function call would not be compile-safe.
+  A pipe stage is mutated as the call it stands for: `context |> Decimal.Context.set()` -> `:ok`.
   """
 
   @behaviour Mutare.Mutator
@@ -32,14 +31,8 @@ defmodule Mutare.Decimal.Context do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
-    mutations = context_call_mutations(node, pipe_mode)
-
-    if mutations == [], do: :skip, else: mutations
-  end
-
-  defp context_call_mutations(node, :unpiped) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     case Calls.resolved_call(node) do
       {@context, :with, [_context, fun], _rebuild} ->
         [Mutation.tagged(anonymous_call(fun), :with)]
@@ -51,11 +44,9 @@ defmodule Mutare.Decimal.Context do
         [Mutation.tagged(AST.literal(:ok), :update)]
 
       _unmatched ->
-        []
+        :skip
     end
   end
-
-  defp context_call_mutations(_node, :piped), do: []
 
   defp anonymous_call(fun), do: {{:., [], [fun]}, [], []}
 end

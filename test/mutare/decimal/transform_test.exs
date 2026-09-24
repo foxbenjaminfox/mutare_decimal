@@ -61,10 +61,10 @@ defmodule Mutare.Decimal.TransformTest do
       assert diffs(source) == [{"normalize(a)", "a"}]
     end
 
-    test "a piped call becomes Function.identity/1" do
+    test "a piped call collapses to what is piped into it, over the whole pipe" do
       source = module_with("def calc(a), do: a |> Decimal.normalize()")
 
-      assert diffs(source) == [{"Decimal.normalize()", "Elixir.Function.identity()"}]
+      assert diffs(source) == [{"a |> Decimal.normalize()", "a"}]
     end
   end
 

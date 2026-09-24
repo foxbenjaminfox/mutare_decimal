@@ -18,7 +18,6 @@ defmodule Mutare.Decimal.Sign do
   alias Mutare.AST
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -40,15 +39,13 @@ defmodule Mutare.Decimal.Sign do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     case Calls.resolved_call(node) do
       {@decimal, fun, args, rebuild} ->
-        rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild)
+        rebuild = CallRebuild.decimal(node, fun, args, rebuild)
 
-        mutations =
-          call_swap(fun, args, pipe_mode, rebuild) ++
-            constructor_sign_flip(fun, args, pipe_mode, rebuild)
+        mutations = call_swap(fun, args, rebuild) ++ constructor_sign_flip(fun, args, rebuild)
 
         if mutations == [], do: :skip, else: mutations
 
@@ -57,16 +54,14 @@ defmodule Mutare.Decimal.Sign do
     end
   end
 
-  defp call_swap(fun, args, pipe_mode, rebuild) do
-    arity = Mutator.effective_arity(args, pipe_mode)
-
-    case Map.fetch(@call_swaps, {fun, arity}) do
+  defp call_swap(fun, args, rebuild) do
+    case Map.fetch(@call_swaps, {fun, length(args)}) do
       {:ok, replacement} -> [Mutation.tagged(rebuild.(replacement, args), replacement)]
       :error -> []
     end
   end
 
-  defp constructor_sign_flip(:new, [sign, coef, exp], :unpiped, rebuild) do
+  defp constructor_sign_flip(:new, [sign, coef, exp], rebuild) do
     case sign_literal(sign) do
       1 -> [Mutation.tagged(rebuild.(:new, [AST.literal(-1), coef, exp]), :negative)]
       -1 -> [Mutation.tagged(rebuild.(:new, [AST.literal(1), coef, exp]), :positive)]
@@ -74,7 +69,7 @@ defmodule Mutare.Decimal.Sign do
     end
   end
 
-  defp constructor_sign_flip(_fun, _args, _pipe_mode, _rebuild), do: []
+  defp constructor_sign_flip(_fun, _args, _rebuild), do: []
 
   defp sign_literal(node) do
     case AST.literal_value(node) do

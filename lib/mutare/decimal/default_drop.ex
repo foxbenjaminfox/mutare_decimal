@@ -27,7 +27,6 @@ defmodule Mutare.Decimal.DefaultDrop do
   alias Mutare.AST
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -51,11 +50,11 @@ defmodule Mutare.Decimal.DefaultDrop do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     with {@decimal, fun, args, rebuild} <- Calls.resolved_call(node),
-         rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild),
-         arity = Mutator.effective_arity(args, pipe_mode),
+         rebuild = CallRebuild.decimal(node, fun, args, rebuild),
+         arity = length(args),
          {:ok, {variant, skip_kind}} <- Map.fetch(@rules, {fun, arity}),
          {dropped, kept} <- List.pop_at(args, -1),
          false <- skip_dropped?(dropped, skip_kind) do

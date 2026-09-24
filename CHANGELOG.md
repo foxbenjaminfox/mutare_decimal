@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking: Mutare 0.4.0 or newer is required** (`{:mutare, "~> 0.4.0"}`). The
+  families read a pipe stage as the direct call it is sugar for, which 0.4.0 offers
+  them; under an older core they match nothing.
+- **A pipe stage gets every mutant the direct call gets.** The piped value is the
+  call's first argument, so the mutants that used to need it written out now reach
+  the piped spelling too: `a |> Decimal.sub(b)` is reversed to `b |> Decimal.sub(a)`
+  (`:decimal_arithmetic`, and `:decimal_comparison` for `compare`/`cmp`),
+  `a |> Decimal.div_rem(b)` is rebuilt in the wrong tuple order (`:decimal_div_rem`),
+  `1 |> Decimal.new(coef, exp)` has its sign flipped (`:decimal_sign`), and
+  `context |> Decimal.Context.set()` becomes `:ok` (`:decimal_context`).
+- **A removed pipe stage collapses to what is piped into it.** `:decimal_transform`
+  now reports `num |> Decimal.normalize()` → `num`, where it reported
+  `Decimal.normalize()` → `Elixir.Function.identity()`. The mutant is the same
+  program.
+
 ## [0.1.0] - 2026-09-07
 
 Initial release.

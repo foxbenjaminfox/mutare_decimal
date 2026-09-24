@@ -7,7 +7,8 @@ defmodule Mutare.Decimal.DivRem do
       Decimal.div_rem(left, right)
       # -> {Decimal.rem(left, right), Decimal.div_int(left, right)}
 
-  Piped calls are skipped because the first operand is not visible in the call node.
+  A pipe stage is the call it stands for, so `left |> Decimal.div_rem(right)` is rebuilt the
+  same way.
   """
 
   @behaviour Mutare.Mutator
@@ -30,11 +31,11 @@ defmodule Mutare.Decimal.DivRem do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: :unpiped}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     case Calls.resolved_call(node) do
       {@decimal, :div_rem, [left, right], rebuild} ->
-        rebuild = CallRebuild.decimal(node, :div_rem, [left, right], :unpiped, rebuild)
+        rebuild = CallRebuild.decimal(node, :div_rem, [left, right], rebuild)
 
         replacement =
           {:{}, [], [rebuild.(:rem, [left, right]), rebuild.(:div_int, [left, right])]}
@@ -45,6 +46,4 @@ defmodule Mutare.Decimal.DivRem do
         :skip
     end
   end
-
-  def mutate(_node, %{pipe_mode: :piped}), do: :skip
 end

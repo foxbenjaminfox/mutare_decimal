@@ -62,12 +62,16 @@ defmodule Mutare.Decimal.ArithmeticTest do
                ]
     end
 
-    test "operand reversal skips identical operands and piped calls" do
+    test "operand reversal skips identical operands" do
       assert diffs(module_with("def calc(a), do: Decimal.sub(a, a)")) ==
                [{"Decimal.sub(a, a)", "Decimal.add(a, a)"}]
+    end
 
-      assert diffs(module_with("def calc(a, b), do: a |> Decimal.sub(b)")) ==
-               [{"Decimal.sub(b)", "Decimal.add(b)"}]
+    test "a piped call is swapped at the stage and reversed over the whole pipe" do
+      assert diffs(module_with("def calc(a, b), do: a |> Decimal.sub(b)")) == [
+               {"Decimal.sub(b)", "Decimal.add(b)"},
+               {"a |> Decimal.sub(b)", "b |> Decimal.sub(a)"}
+             ]
     end
   end
 

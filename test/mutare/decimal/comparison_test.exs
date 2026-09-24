@@ -85,8 +85,9 @@ defmodule Mutare.Decimal.ComparisonTest do
                [{"Decimal.cmp(a, b)", "Decimal.cmp(b, a)"}]
     end
 
-    test "piped compare is skipped because the first operand is not visible" do
-      assert diffs(module_with("def cmp(a, b), do: a |> Decimal.compare(b)")) == []
+    test "a piped compare reverses the piped operand with the written one, over the whole pipe" do
+      assert diffs(module_with("def cmp(a, b), do: a |> Decimal.compare(b)")) ==
+               [{"a |> Decimal.compare(b)", "b |> Decimal.compare(a)"}]
     end
 
     test "reversal skips identical operands, which would re-render the original" do

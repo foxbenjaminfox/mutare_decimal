@@ -12,21 +12,20 @@ defmodule Mutare.Decimal.Arithmetic do
       Decimal.div_int(a, b) # -> Decimal.rem(a, b) / Decimal.div(a, b)
       Decimal.rem(a, b)     # -> Decimal.div_int(a, b)
 
-  It also reverses operands for Decimal.sub/2, div/2, div_int/2, and rem/2 when both
-  operands are visible and written differently:
+  It also reverses the operands of Decimal.sub/2, div/2, div_int/2, and rem/2 when they are
+  written differently:
 
       Decimal.sub(a, b) # -> Decimal.sub(b, a)
 
-  It supports piped calls and resolves qualified, aliased, and imported Decimal calls through Mutare's
-  call resolver. Operand reversal is skipped for piped calls because the first operand is not
-  present in the call node.
+  It resolves qualified, aliased, and imported Decimal calls through Mutare's call resolver. A
+  pipe stage is the call it stands for, so `a |> Decimal.sub(b)` gets the same mutants as
+  `Decimal.sub(a, b)`, its operand reversal included.
   """
 
   @behaviour Mutare.Mutator
 
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -54,15 +53,13 @@ defmodule Mutare.Decimal.Arithmetic do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     case Calls.resolved_call(node) do
       {@decimal, fun, args, rebuild} ->
-        rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild)
+        rebuild = CallRebuild.decimal(node, fun, args, rebuild)
 
-        mutations =
-          call_swaps(fun, args, pipe_mode, rebuild) ++
-            operand_reversal(fun, args, pipe_mode, rebuild)
+        mutations = call_swaps(fun, args, rebuild) ++ operand_reversal(fun, args, rebuild)
 
         if mutations == [], do: :skip, else: mutations
 
@@ -71,10 +68,8 @@ defmodule Mutare.Decimal.Arithmetic do
     end
   end
 
-  defp call_swaps(fun, args, pipe_mode, rebuild) do
-    arity = Mutator.effective_arity(args, pipe_mode)
-
-    case Map.fetch(@swaps, {fun, arity}) do
+  defp call_swaps(fun, args, rebuild) do
+    case Map.fetch(@swaps, {fun, length(args)}) do
       {:ok, siblings} ->
         Enum.map(siblings, fn sibling ->
           Mutation.tagged(rebuild.(sibling, args), sibling)
@@ -85,7 +80,7 @@ defmodule Mutare.Decimal.Arithmetic do
     end
   end
 
-  defp operand_reversal(fun, [left, right], :unpiped, rebuild) do
+  defp operand_reversal(fun, [left, right], rebuild) do
     if MapSet.member?(@operand_reversal, fun) and not CallRebuild.same_node?(left, right) do
       [Mutation.tagged(rebuild.(fun, [right, left]), :operands)]
     else
@@ -93,5 +88,5 @@ defmodule Mutare.Decimal.Arithmetic do
     end
   end
 
-  defp operand_reversal(_fun, _args, _pipe_mode, _rebuild), do: []
+  defp operand_reversal(_fun, _args, _rebuild), do: []
 end

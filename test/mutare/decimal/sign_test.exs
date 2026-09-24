@@ -34,12 +34,17 @@ defmodule Mutare.Decimal.SignTest do
                [{"Decimal.new(-1, coef, exp)", "Decimal.new(1, coef, exp)"}]
     end
 
-    test "skips non-literal constructor signs and piped constructor signs" do
+    test "skips non-literal constructor signs, direct or piped" do
       assert diffs(module_with("def new(sign, coef, exp), do: Decimal.new(sign, coef, exp)")) ==
                []
 
       assert diffs(module_with("def new(sign, coef, exp), do: sign |> Decimal.new(coef, exp)")) ==
                []
+    end
+
+    test "a piped literal sign is flipped over the whole pipe" do
+      assert diffs(module_with("def new(coef, exp), do: 1 |> Decimal.new(coef, exp)")) ==
+               [{"1 |> Decimal.new(coef, exp)", "-1 |> Decimal.new(coef, exp)"}]
     end
   end
 

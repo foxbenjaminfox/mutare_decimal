@@ -26,7 +26,7 @@ defmodule Mutare.Decimal.MixProject do
 
   defp deps do
     [
-      {:mutare, "~> 0.1"},
+      {:mutare, "~> 0.4.0"},
       # Decimal backs only this package's own tests — the mutators match calls by
       # name, never call into Decimal. The requirement is env-overridable so CI can
       # sweep the declared range's major lines (see ci.yml); local runs fall back

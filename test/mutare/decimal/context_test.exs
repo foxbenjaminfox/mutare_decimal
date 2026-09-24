@@ -31,9 +31,12 @@ defmodule Mutare.Decimal.ContextTest do
                [{"Decimal.Context.update(fun)", ":ok"}]
     end
 
-    test "piped context calls are skipped" do
-      assert diffs(module_with("def set(context), do: context |> Decimal.Context.set()")) == []
-      assert diffs(module_with("def update(fun), do: fun |> Decimal.Context.update()")) == []
+    test "a piped context call is mutated as the call it stands for, over the whole pipe" do
+      assert diffs(module_with("def set(context), do: context |> Decimal.Context.set()")) ==
+               [{"context |> Decimal.Context.set()", ":ok"}]
+
+      assert diffs(module_with("def update(fun), do: fun |> Decimal.Context.update()")) ==
+               [{"fun |> Decimal.Context.update()", ":ok"}]
     end
   end
 

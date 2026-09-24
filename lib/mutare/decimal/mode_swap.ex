@@ -10,7 +10,8 @@ defmodule Mutare.Decimal.ModeSwap do
       Decimal.to_string(num, :normal)          # -> :xsd / :raw
       Decimal.to_string(num, :scientific, opts) # -> :normal / :xsd / :raw
 
-  Piped calls are supported when the mode argument is visible in the pipe stage.
+  A pipe stage is mutated as the call it stands for: `num |> Decimal.to_string(:normal)` gets
+  the `to_string/2` swaps.
 
   To avoid duplicates with the drop families, swaps to a default mode are excluded where
   dropping the argument produces an equivalent mutation. Mutare.Decimal.DefaultDrop drops
@@ -25,7 +26,6 @@ defmodule Mutare.Decimal.ModeSwap do
   alias Mutare.AST
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -69,19 +69,17 @@ defmodule Mutare.Decimal.ModeSwap do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     with {@decimal, fun, args, rebuild} <- Calls.resolved_call(node),
-         rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild),
-         arity = Mutator.effective_arity(args, pipe_mode),
-         {:ok, {effective_position, mode_swaps, drop_covered}} <- Map.fetch(@rules, {fun, arity}),
-         visible_position when is_integer(visible_position) <-
-           Mutator.visible_index(effective_position, pipe_mode),
-         mode_node when not is_nil(mode_node) <- Enum.at(args, visible_position),
+         rebuild = CallRebuild.decimal(node, fun, args, rebuild),
+         arity = length(args),
+         {:ok, {position, mode_swaps, drop_covered}} <- Map.fetch(@rules, {fun, arity}),
+         mode_node = Enum.at(args, position),
          {:ok, mode} <- AST.literal_value(mode_node),
          {:ok, replacements} <- Map.fetch(mode_swaps, mode) do
       Enum.map(replacements -- [drop_covered], fn replacement ->
-        mutated_args = List.replace_at(args, visible_position, AST.literal(replacement))
+        mutated_args = List.replace_at(args, position, AST.literal(replacement))
 
         Mutation.tagged(rebuild.(fun, mutated_args), replacement)
       end)

@@ -59,7 +59,7 @@ mix mutare
 
 | Family | Name | Mutation |
 | --- | --- | --- |
-| `Mutare.Decimal.Arithmetic` | `:decimal_arithmetic` | swaps same-arity arithmetic calls (`add`/`sub`/`mult`/`div`/`div_int`/`rem`) and reverses visible operands of the non-commutative ones |
+| `Mutare.Decimal.Arithmetic` | `:decimal_arithmetic` | swaps same-arity arithmetic calls (`add`/`sub`/`mult`/`div`/`div_int`/`rem`) and reverses the operands of the non-commutative ones |
 | `Mutare.Decimal.Comparison` | `:decimal_comparison` | swaps comparison predicates (`gt?`/`gte?`/`lt?`/`lte?`), swaps `min`/`max`, and reverses operands of `compare/2,3` and the deprecated `cmp/2` |
 | `Mutare.Decimal.Classification` | `:decimal_classification` | swaps classification predicates (`positive?` ↔ `negative?`, `nan?` ↔ `inf?`) |
 | `Mutare.Decimal.ZeroBoundary` | `:decimal_zero_boundary` | replaces `positive?`/`negative?` with the inclusive zero-boundary comparison (`gte?`/`lte?` against zero), testing whether zero is handled distinctly |
@@ -72,7 +72,9 @@ mix mutare
 | `Mutare.Decimal.Context` | `:decimal_context` | removes `Decimal.Context.with/set/update` effects |
 
 The mutators match calls written qualified (`Decimal.add(a, b)`), aliased,
-imported, or as a pipe stage. Replacements use valid Decimal operations.
+imported, or as a pipe stage; a pipe stage gets the same mutants as the direct
+call it stands for (`a |> Decimal.sub(b)` is reversed like `Decimal.sub(a, b)`).
+Replacements use valid Decimal operations.
 To avoid duplicate mutants across these families and Mutare's built-ins,
 the mutation rules exclude swaps equivalent to another family's argument drop
 and drops equivalent to a core literal mutation. Each family's module docs

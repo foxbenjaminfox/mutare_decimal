@@ -11,15 +11,15 @@ defmodule Mutare.Decimal.Comparison do
 
   Decimal.eq?/2 and Decimal.equal?/2 mutate to strict ordering predicates, min/2 and max/2
   swap, and compare/2, compare/3, and deprecated cmp/2 reverse their first two operands when
-  both operands are visible in the call node and written differently (reversing identical
-  operands would re-render the original program).
+  those are written differently (reversing identical operands would re-render the original
+  program). A pipe stage is the call it stands for, so `a |> Decimal.compare(b)` is reversed
+  like `Decimal.compare(a, b)`.
   """
 
   @behaviour Mutare.Mutator
 
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -49,15 +49,13 @@ defmodule Mutare.Decimal.Comparison do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     case Calls.resolved_call(node) do
       {@decimal, fun, args, rebuild} ->
-        rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild)
+        rebuild = CallRebuild.decimal(node, fun, args, rebuild)
 
-        mutations =
-          call_swaps(fun, args, pipe_mode, rebuild) ++
-            operand_reversal(fun, args, pipe_mode, rebuild)
+        mutations = call_swaps(fun, args, rebuild) ++ operand_reversal(fun, args, rebuild)
 
         if mutations == [], do: :skip, else: mutations
 
@@ -66,10 +64,8 @@ defmodule Mutare.Decimal.Comparison do
     end
   end
 
-  defp call_swaps(fun, args, pipe_mode, rebuild) do
-    arity = Mutator.effective_arity(args, pipe_mode)
-
-    case Map.fetch(@call_swaps, {fun, arity}) do
+  defp call_swaps(fun, args, rebuild) do
+    case Map.fetch(@call_swaps, {fun, length(args)}) do
       {:ok, siblings} ->
         Enum.map(siblings, fn sibling ->
           Mutation.tagged(rebuild.(sibling, args), sibling)
@@ -80,7 +76,7 @@ defmodule Mutare.Decimal.Comparison do
     end
   end
 
-  defp operand_reversal(fun, [left, right | rest], :unpiped, rebuild) do
+  defp operand_reversal(fun, [left, right | rest], rebuild) do
     arity = 2 + length(rest)
 
     if MapSet.member?(@operand_reversal, {fun, arity}) and
@@ -91,5 +87,5 @@ defmodule Mutare.Decimal.Comparison do
     end
   end
 
-  defp operand_reversal(_fun, _args, _pipe_mode, _rebuild), do: []
+  defp operand_reversal(_fun, _args, _rebuild), do: []
 end

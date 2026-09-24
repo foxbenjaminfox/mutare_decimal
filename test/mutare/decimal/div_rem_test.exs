@@ -53,8 +53,9 @@ defmodule Mutare.Decimal.DivRemTest do
              ]
     end
 
-    test "a piped call is skipped because the first operand is not visible" do
-      assert diffs(module_with("def calc(a, b), do: a |> Decimal.div_rem(b)")) == []
+    test "a piped call is rebuilt with the piped operand, over the whole pipe" do
+      assert diffs(module_with("def calc(a, b), do: a |> Decimal.div_rem(b)")) ==
+               [{"a |> Decimal.div_rem(b)", "{a |> Decimal.rem(b), a |> Decimal.div_int(b)}"}]
     end
   end
 

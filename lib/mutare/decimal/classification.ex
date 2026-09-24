@@ -9,14 +9,14 @@ defmodule Mutare.Decimal.Classification do
       Decimal.nan?(num)      # -> Decimal.inf?(num)
       Decimal.inf?(num)      # -> Decimal.nan?(num)
 
-  It supports qualified, aliased, imported, and piped Decimal calls.
+  It supports qualified, aliased, and imported Decimal calls, written directly or as a pipe
+  stage.
   """
 
   @behaviour Mutare.Mutator
 
   alias Mutare.Calls
   alias Mutare.Decimal.CallRebuild
-  alias Mutare.Mutator
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -40,11 +40,11 @@ defmodule Mutare.Decimal.Classification do
   def variants, do: @variants
 
   @impl Mutare.Mutator
-  @spec mutate(Macro.t(), Mutare.Mutator.context()) :: :skip | [Mutare.Mutator.mutation()]
-  def mutate(node, %{pipe_mode: pipe_mode}) do
+  @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
+  def mutate(node) do
     with {@decimal, fun, args, rebuild} <- Calls.resolved_call(node),
-         rebuild = CallRebuild.decimal(node, fun, args, pipe_mode, rebuild),
-         arity = Mutator.effective_arity(args, pipe_mode),
+         rebuild = CallRebuild.decimal(node, fun, args, rebuild),
+         arity = length(args),
          {:ok, replacement} <- Map.fetch(@swaps, {fun, arity}) do
       [Mutation.tagged(rebuild.(replacement, args), replacement)]
     else
