@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-09-26
+
 ### Changed
 
-- **Breaking: Mutare 0.4.0 or newer is required** (`{:mutare, "~> 0.4.0"}`). The
+- **Breaking: Mutare 0.4.1 or newer is required** (`{:mutare, "~> 0.4.1"}`). The
   families read a pipe stage as the direct call it is sugar for, which 0.4.0 offers
   them; under an older core they match nothing.
 - **A pipe stage gets every mutant the direct call gets.** The piped value is the
@@ -66,5 +68,6 @@ Initial release.
 
 Supports Decimal `>= 2.2.0 and < 4.0.0`.
 
-[Unreleased]: https://github.com/foxbenjaminfox/mutare_decimal/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/foxbenjaminfox/mutare_decimal/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/foxbenjaminfox/mutare_decimal/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/foxbenjaminfox/mutare_decimal/releases/tag/v0.1.0
