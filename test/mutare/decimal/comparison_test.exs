@@ -122,9 +122,9 @@ defmodule Mutare.Decimal.ComparisonTest do
       """
 
       assert diffs(source) == [
-               {"gt?(a, b)", "gte?(a, b)"},
-               {"gt?(a, b)", "lt?(a, b)"},
-               {"gt?(a, b)", "lte?(a, b)"}
+               {"gt?(a, b)", "Elixir.Decimal.gte?(a, b)"},
+               {"gt?(a, b)", "Elixir.Decimal.lt?(a, b)"},
+               {"gt?(a, b)", "Elixir.Decimal.lte?(a, b)"}
              ]
     end
 

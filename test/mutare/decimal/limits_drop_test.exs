@@ -78,7 +78,7 @@ defmodule Mutare.Decimal.LimitsDropTest do
       source = """
       defmodule DecimalLimitsDropImportSample do
         import Decimal
-        def parse(input, opts), do: parse(input, opts)
+        def read(input, opts), do: parse(input, opts)
       end
       """
 
@@ -89,7 +89,7 @@ defmodule Mutare.Decimal.LimitsDropTest do
       # nothing guarantees a test dependency's module is loaded before this test runs.)
       expected =
         if Code.ensure_loaded?(Decimal) and function_exported?(Decimal, :parse, 2),
-          do: [{"parse(input, opts)", "parse(input)"}],
+          do: [{"parse(input, opts)", "Elixir.Decimal.parse(input)"}],
           else: []
 
       assert diffs(source) == expected

@@ -49,7 +49,7 @@ defmodule Mutare.Decimal.ZeroBoundaryTest do
       end
       """
 
-      assert diffs(source) == [{"negative?(a)", "lte?(a, 0)"}]
+      assert diffs(source) == [{"negative?(a)", "Elixir.Decimal.lte?(a, 0)"}]
     end
 
     test "a piped call adds the zero as a visible argument" do

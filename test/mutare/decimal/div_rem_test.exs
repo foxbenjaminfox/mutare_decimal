@@ -40,7 +40,7 @@ defmodule Mutare.Decimal.DivRemTest do
              ]
     end
 
-    test "an imported Decimal tuple replacement qualifies Kernel-overlapping calls" do
+    test "an imported Decimal tuple replacement qualifies both renamed calls" do
       source = """
       defmodule DecimalDivRemImportSample do
         import Decimal
@@ -49,7 +49,7 @@ defmodule Mutare.Decimal.DivRemTest do
       """
 
       assert diffs(source) == [
-               {"div_rem(a, b)", "{Elixir.Decimal.rem(a, b), div_int(a, b)}"}
+               {"div_rem(a, b)", "{Elixir.Decimal.rem(a, b), Elixir.Decimal.div_int(a, b)}"}
              ]
     end
 

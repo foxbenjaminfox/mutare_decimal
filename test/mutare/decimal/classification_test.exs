@@ -55,7 +55,7 @@ defmodule Mutare.Decimal.ClassificationTest do
       end
       """
 
-      assert diffs(source) == [{"positive?(a)", "negative?(a)"}]
+      assert diffs(source) == [{"positive?(a)", "Elixir.Decimal.negative?(a)"}]
     end
 
     test "a piped call uses effective arity and mutates the stage" do

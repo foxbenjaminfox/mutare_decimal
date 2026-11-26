@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A renamed or re-aritied imported call is always qualified.** With `import Decimal`, a
+  mutant that changes a call's name or arity now calls the function through its module
+  (`add(a, b)` → `Elixir.Decimal.sub(a, b)`, reported as `sub(a, b)` before). A bare
+  sibling could collide with a local function of the same name and arity, and the mutant
+  failed to compile. Previously only names that overlap `Kernel` were qualified.
+
 ## [0.2.1] - 2026-10-03
 
 ### Changed

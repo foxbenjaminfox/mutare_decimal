@@ -93,7 +93,7 @@ defmodule Mutare.Decimal.DefaultDropTest do
       assert diffs(source) == [{"round(places)", "Elixir.Decimal.round()"}]
     end
 
-    test "an imported Decimal call stays bare when the dropped arity does not hit Kernel" do
+    test "an imported Decimal drop qualifies a target arity outside Kernel" do
       source = """
       defmodule DecimalDefaultDropImportSafeSample do
         import Decimal
@@ -101,7 +101,7 @@ defmodule Mutare.Decimal.DefaultDropTest do
       end
       """
 
-      assert diffs(source) == [{"round(a, places, mode)", "round(a, places)"}]
+      assert diffs(source) == [{"round(a, places, mode)", "Elixir.Decimal.round(a, places)"}]
     end
 
     test "a piped call drops the visible trailing argument" do

@@ -99,8 +99,8 @@ defmodule Mutare.Decimal.ArithmeticTest do
       """
 
       assert diffs(source) == [
-               {"add(a, b)", "sub(a, b)"},
-               {"add(a, b)", "mult(a, b)"}
+               {"add(a, b)", "Elixir.Decimal.sub(a, b)"},
+               {"add(a, b)", "Elixir.Decimal.mult(a, b)"}
              ]
     end
 
@@ -185,6 +185,22 @@ defmodule Mutare.Decimal.ArithmeticTest do
       """
 
       assert_metamutant_compiles(source, @mutators)
+    end
+
+    test "an imported arithmetic swap can target the name of a local function" do
+      source = """
+      defmodule DecimalArithmeticImportLocalOverlapSample do
+        import Decimal
+        def calc(a, b), do: add(a, b)
+        def sub(_a, _b), do: :local
+      end
+      """
+
+      {[module], mutants} = compile_metamutant(source, @mutators)
+
+      assert observe_mutant(mutants, {"add(a, b)", "Elixir.Decimal.sub(a, b)"}, fn ->
+               module.calc(5, 2)
+             end) == {Decimal.new(7), Decimal.new(3)}
     end
   end
 end
