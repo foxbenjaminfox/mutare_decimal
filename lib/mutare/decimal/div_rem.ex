@@ -2,19 +2,18 @@ defmodule Mutare.Decimal.DivRem do
   @moduledoc """
   :decimal_div_rem — swaps the quotient/remainder positions produced from Decimal.div_rem/2.
 
-  The family replaces Decimal.div_rem/2 with the equivalent pair in the wrong order:
+  The family calls Decimal.div_rem/2 once and swaps its two return values.
 
-      Decimal.div_rem(left, right)
-      # -> {Decimal.rem(left, right), Decimal.div_int(left, right)}
+      case Decimal.div_rem(left, right) do
+        {quotient, remainder} -> {remainder, quotient}
+      end
 
-  A pipe stage is the call it stands for, so `left |> Decimal.div_rem(right)` is rebuilt the
-  same way.
+  The rewrite also works with a pipe, preserving the call as written.
   """
 
   @behaviour Mutare.Mutator
 
   alias Mutare.Calls
-  alias Mutare.Decimal.CallRebuild
   alias Mutare.Mutator.Mutation
 
   @decimal Calls.module_key(Decimal)
@@ -34,11 +33,13 @@ defmodule Mutare.Decimal.DivRem do
   @spec mutate(Macro.t()) :: :skip | [Mutare.Mutator.mutation()]
   def mutate(node) do
     case Calls.resolved_call(node) do
-      {@decimal, :div_rem, [left, right], rebuild} ->
-        rebuild = CallRebuild.decimal(node, :div_rem, [left, right], rebuild)
-
+      {@decimal, :div_rem, [_, _], _rebuild} ->
         replacement =
-          {:{}, [], [rebuild.(:rem, [left, right]), rebuild.(:div_int, [left, right])]}
+          quote do
+            case unquote(node) do
+              {quotient, remainder} -> {remainder, quotient}
+            end
+          end
 
         [Mutation.tagged(replacement, :tuple_order)]
 

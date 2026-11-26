@@ -21,8 +21,40 @@ defmodule Mutare.Decimal.DivRemTest do
     test "Decimal.div_rem/2 becomes remainder then integer quotient" do
       assert diffs(module_with("def calc(a, b), do: Decimal.div_rem(a, b)")) ==
                [
-                 {"Decimal.div_rem(a, b)", "{Decimal.rem(a, b), Decimal.div_int(a, b)}"}
+                 {"Decimal.div_rem(a, b)",
+                  "case Decimal.div_rem(a, b) do\n  {quotient, remainder} -> {remainder, quotient}\nend"}
                ]
+    end
+
+    test "swaps the result while evaluating each piped operand once in order" do
+      source = module_with("def calc(left, right), do: left.() |> Decimal.div_rem(right.())")
+      {[module], mutants} = compile_metamutant(source, @mutators)
+
+      calculate = fn ->
+        result =
+          module.calc(
+            fn ->
+              send(self(), {:operand, :left})
+              5
+            end,
+            fn ->
+              send(self(), {:operand, :right})
+              2
+            end
+          )
+
+        assert_received {:operand, first}
+        assert_received {:operand, second}
+        refute_received {:operand, _}
+        assert {first, second} == {:left, :right}
+        result
+      end
+
+      assert observe_mutant(
+               mutants,
+               {"left.() |> Decimal.div_rem(right.())", ~r/^case /},
+               calculate
+             ) == {{Decimal.new(2), Decimal.new(1)}, {Decimal.new(1), Decimal.new(2)}}
     end
   end
 
@@ -36,11 +68,12 @@ defmodule Mutare.Decimal.DivRemTest do
       """
 
       assert diffs(source) == [
-               {"D.div_rem(a, b)", "{D.rem(a, b), D.div_int(a, b)}"}
+               {"D.div_rem(a, b)",
+                "case D.div_rem(a, b) do\n  {quotient, remainder} -> {remainder, quotient}\nend"}
              ]
     end
 
-    test "an imported Decimal tuple replacement qualifies both renamed calls" do
+    test "an imported Decimal call stays bare as the case subject" do
       source = """
       defmodule DecimalDivRemImportSample do
         import Decimal
@@ -49,13 +82,17 @@ defmodule Mutare.Decimal.DivRemTest do
       """
 
       assert diffs(source) == [
-               {"div_rem(a, b)", "{Elixir.Decimal.rem(a, b), Elixir.Decimal.div_int(a, b)}"}
+               {"div_rem(a, b)",
+                "case div_rem(a, b) do\n  {quotient, remainder} -> {remainder, quotient}\nend"}
              ]
     end
 
-    test "a piped call is rebuilt with the piped operand, over the whole pipe" do
+    test "a piped call becomes the case subject over the whole pipe" do
       assert diffs(module_with("def calc(a, b), do: a |> Decimal.div_rem(b)")) ==
-               [{"a |> Decimal.div_rem(b)", "{a |> Decimal.rem(b), a |> Decimal.div_int(b)}"}]
+               [
+                 {"a |> Decimal.div_rem(b)",
+                  "case a |> Decimal.div_rem(b) do\n  {quotient, remainder} -> {remainder, quotient}\nend"}
+               ]
     end
   end
 
@@ -96,7 +133,7 @@ defmodule Mutare.Decimal.DivRemTest do
       assert_metamutant_compiles(source, @mutators)
     end
 
-    test "imported div_rem mutants that overlap Kernel compile" do
+    test "an imported div_rem mutant compiles" do
       source = """
       defmodule DecimalDivRemImportedCompileSample do
         import Decimal

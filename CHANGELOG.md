@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`:decimal_div_rem` swaps the result of the original call.** `Decimal.div_rem(a, b)`
+  now becomes `case Decimal.div_rem(a, b) do {quotient, remainder} -> {remainder, quotient} end`,
+  where it was rebuilt as `{Decimal.rem(a, b), Decimal.div_int(a, b)}`. The operands are
+  evaluated once and in order, so an operand with side effects no longer makes the mutant
+  differ in more than the tuple order. A pipe stage keeps its pipe as the `case` subject.
+
 ### Fixed
 
 - **A renamed or re-aritied imported call is always qualified.** With `import Decimal`, a
